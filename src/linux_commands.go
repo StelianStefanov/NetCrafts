@@ -3,6 +3,7 @@ package src
 import (
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os/exec"
@@ -19,7 +20,11 @@ type Device struct {
 }
 
 func GetSubnetIP() string {
-	addrs, _ := net.InterfaceAddrs()
+	addrs, err := net.InterfaceAddrs()
+
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	for _, addr := range addrs {
 		ipNet, ok := addr.(*net.IPNet)
@@ -29,16 +34,21 @@ func GetSubnetIP() string {
 		}
 	}
 
-	return "Unable to get the subnet IP"
+	return ""
 }
 
 func Nmap() {
+	subnet := GetSubnetIP()
+	if subnet == "" {
+		log.Fatal("No Subnet found")
+	}
+
 	awk := `/Nmap scan report for/{host=$5; ip=$6; gsub(/[()]/,"",ip); if(!ip){ip=host; host="N/A"}} /MAC Address:/{vendor=substr($0,index($0,"(")); gsub(/[()]/,"",vendor); if(host=="N/A") host=vendor; print ip, $3, host}`
-	cmd := fmt.Sprintf("sudo nmap -sn %s | awk '%s'", GetSubnetIP(), awk)
-	output, err := exec.Command("sh", "-c", cmd).Output()
+	cmd := fmt.Sprintf("sudo nmap -sn %s | awk '%s'", subnet, awk)
+	output, err := exec.Command("bash", "-o", "pipefail", "-c", cmd).CombinedOutput()
 
 	if err != nil {
-		fmt.Println("Error:", err)
+		log.Fatalf("Nmap scan failed: %v\n%s", err, string(output))
 	}
 
 	trimmed := strings.TrimSpace(string(output))
@@ -69,7 +79,8 @@ func GetRouterGateway() string {
 	ip, err := gateway.DiscoverGateway()
 
 	if err != nil {
-		fmt.Println(err.Error())
+		fmt.Println("Unable to find router gateway: ", err)
+		return ""
 	}
 
 	return ip.String()
@@ -78,11 +89,16 @@ func GetRouterGateway() string {
 func GetExternalIP() string {
 	resp, err := http.Get("https://api.ipify.org")
 	if err != nil {
-		return "Error"
+		fmt.Println("Unable to find external IP: ", err)
+		return ""
 	}
 	defer resp.Body.Close()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Println("Unable to read from body: ", err)
+		return ""
+	}
 	return strings.TrimSpace(string(body))
 }
 
@@ -91,7 +107,8 @@ func GetDNS() string {
 
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		fmt.Println("Error:", err)
+		fmt.Printf("Unable to find DNS: %v\n%s\n", err, strings.TrimSpace(string(output)))
+		return ""
 	}
 
 	return strings.TrimSpace(string(output))
@@ -100,8 +117,12 @@ func GetDNS() string {
 func GetDHCP() string {
 	cmd := exec.Command("sh", "-c", `nmcli -g DHCP4.OPTION dev show | awk -F'= ' '/dhcp_server_identifier/ {print $2}'`)
 	output, err := cmd.CombinedOutput()
+	if strings.TrimSpace(string(output)) == "" {
+		log.Fatal("No DHCP found. Most likely using a static IP allocation")
+	}
+
 	if err != nil {
-		fmt.Println("Error:", err)
+		fmt.Printf("Unable to get DNS: %v\n%s\n", err, strings.TrimSpace(string(output)))
 	}
 
 	return strings.TrimSpace(string(output))
@@ -110,10 +131,13 @@ func GetDHCP() string {
 func GetISP() string {
 	resp, err := http.Get("https://ipinfo.io/org")
 	if err != nil {
-		return "Error"
+		log.Fatal("Unable to connect to ipinfo.io: ", err)
 	}
 	defer resp.Body.Close()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Println("Unable to read from body: ", err)
+	}
 	return strings.TrimSpace(string(body))
 }

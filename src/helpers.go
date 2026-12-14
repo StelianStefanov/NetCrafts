@@ -13,7 +13,6 @@ func SaveToJson(dataMap map[int]Device) {
 		return
 	}
 
-	// Save directly to a file
 	err = os.WriteFile("nmap_scan.json", data, 0644)
 	if err != nil {
 		fmt.Println("Error:", err)
@@ -38,19 +37,4 @@ func ReadJson() map[int]Device {
 	}
 
 	return dataMap
-}
-
-func AddPhysicalConnectionTypeToJson(connectionTypes []string) {
-	devices := ReadJson()
-	if devices == nil {
-		return
-	}
-
-	for i, connectionType := range connectionTypes {
-		if device, ok := devices[i]; ok {
-			device.ConnectionType = connectionType
-			devices[i] = device
-		}
-	}
-
 }
