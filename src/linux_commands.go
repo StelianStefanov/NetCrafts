@@ -13,10 +13,9 @@ import (
 )
 
 type Device struct {
-	IP             string `json:"ip"`
-	MAC            string `json:"mac"`
-	Name           string `json:"name"`
-	ConnectionType string `json:"connection_type"`
+	IP   string `json:"ip"`
+	MAC  string `json:"mac"`
+	Name string `json:"name"`
 }
 
 func GetSubnetIP() string {
@@ -65,15 +64,6 @@ func Nmap() {
 
 	SaveToJson(outputMap)
 }
-
-// func GetAllIPsInNetwork() []string {
-// 	cmd := fmt.Sprintf("nmap -sn -oG - %s | awk '/Up$/{print $2}'", GetSubnetIP())
-// 	output, err := exec.Command("sh", "-c", cmd).Output()
-// 	if err != nil {
-// 		fmt.Println("Error:", err)
-// 	}
-// 	return strings.Fields(string(output))
-// }
 
 func GetRouterGateway() string {
 	ip, err := gateway.DiscoverGateway()
