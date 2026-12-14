@@ -5,5 +5,5 @@ import (
 )
 
 func main() {
-	src.Nmap()
+	src.DisplayData()
 }

@@ -18,8 +18,6 @@ func SaveToJson(dataMap map[int]Device) {
 		fmt.Println("Error:", err)
 		return
 	}
-
-	fmt.Println("Saved to devices.json")
 }
 
 func ReadJson() map[int]Device {

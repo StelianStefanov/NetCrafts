@@ -36,7 +36,7 @@ func GetSubnetIP() string {
 	return ""
 }
 
-func Nmap() {
+func Nmap() map[int]Device {
 	subnet := GetSubnetIP()
 	if subnet == "" {
 		log.Fatal("No Subnet found")
@@ -52,7 +52,7 @@ func Nmap() {
 
 	trimmed := strings.TrimSpace(string(output))
 	if trimmed == "" {
-		return
+		return nil
 	}
 	devices := strings.Split(trimmed, "\n")
 
@@ -63,6 +63,7 @@ func Nmap() {
 	}
 
 	SaveToJson(outputMap)
+	return outputMap
 }
 
 func GetRouterGateway() string {
@@ -108,7 +109,8 @@ func GetDHCP() string {
 	cmd := exec.Command("sh", "-c", `nmcli -g DHCP4.OPTION dev show | awk -F'= ' '/dhcp_server_identifier/ {print $2}'`)
 	output, err := cmd.CombinedOutput()
 	if strings.TrimSpace(string(output)) == "" {
-		log.Fatal("No DHCP found. Most likely using a static IP allocation")
+		return "No DHCP found. Most likely using a static IP allocation"
+
 	}
 
 	if err != nil {
