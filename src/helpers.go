@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 )
 
 func SaveToJson(dataMap map[int]Device) {
@@ -35,4 +36,23 @@ func ReadJson() map[int]Device {
 	}
 
 	return dataMap
+}
+
+func FormatNmapResult(devices []string) map[int]Device {
+	outputMap := make(map[int]Device)
+	idx := 0
+	for _, device := range devices {
+		deviceSlice := strings.Fields(device)
+		if len(deviceSlice) < 3 {
+			continue
+		}
+		outputMap[idx] = Device{
+			IP:   deviceSlice[0],
+			MAC:  deviceSlice[1],
+			Name: strings.Join(deviceSlice[2:], " "),
+		}
+		idx++
+	}
+
+	return outputMap
 }

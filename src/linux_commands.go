@@ -56,13 +56,9 @@ func Nmap() map[int]Device {
 	}
 	devices := strings.Split(trimmed, "\n")
 
-	outputMap := make(map[int]Device)
-	for i, device := range devices {
-		deviceSlice := strings.Fields(device)
-		outputMap[i] = Device{IP: deviceSlice[0], MAC: deviceSlice[1], Name: deviceSlice[2]}
-	}
-
+	outputMap := FormatNmapResult(devices)
 	SaveToJson(outputMap)
+
 	return outputMap
 }
 
@@ -123,13 +119,15 @@ func GetDHCP() string {
 func GetISP() string {
 	resp, err := http.Get("https://ipinfo.io/org")
 	if err != nil {
-		log.Fatal("Unable to connect to ipinfo.io: ", err)
+		fmt.Println("Unable to connect to ipinfo.io: ", err)
+		return ""
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		fmt.Println("Unable to read from body: ", err)
+		return ""
 	}
 	return strings.TrimSpace(string(body))
 }
