@@ -10,6 +10,7 @@ import (
 )
 
 func main() {
+	// If you run the exe, the window closes immidietly after the program is done, this prevents it.
 	if runtime.GOOS == "windows" {
 		defer func() {
 			fmt.Print("\nPress Enter to exit...")

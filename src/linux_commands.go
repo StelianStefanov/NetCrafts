@@ -42,6 +42,7 @@ func Nmap() map[int]Device {
 		log.Fatal("No Subnet found")
 	}
 
+	// Formats ouput by removing unesscery titles and info. Keeping only IP MAC NAME
 	awk := `/Nmap scan report for/{host=$5; ip=$6; gsub(/[()]/,"",ip); if(!ip){ip=host; host="N/A"}} /MAC Address:/{vendor=substr($0,index($0,"(")); gsub(/[()]/,"",vendor); if(host=="N/A") host=vendor; print ip, $3, host}`
 	cmd := fmt.Sprintf("sudo nmap -sn %s | awk '%s'", subnet, awk)
 	output, err := exec.Command("bash", "-o", "pipefail", "-c", cmd).CombinedOutput()
@@ -104,9 +105,9 @@ func GetDNS() string {
 func GetDHCP() string {
 	cmd := exec.Command("sh", "-c", `nmcli -g DHCP4.OPTION dev show | awk -F'= ' '/dhcp_server_identifier/ {print $2}'`)
 	output, err := cmd.CombinedOutput()
+
 	if strings.TrimSpace(string(output)) == "" {
 		return "No DHCP found. Most likely using a static IP allocation"
-
 	}
 
 	if err != nil {
@@ -129,5 +130,6 @@ func GetISP() string {
 		fmt.Println("Unable to read from body: ", err)
 		return ""
 	}
+
 	return strings.TrimSpace(string(body))
 }

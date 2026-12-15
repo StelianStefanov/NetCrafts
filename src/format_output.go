@@ -11,6 +11,7 @@ func DisplayData() {
 	var dhcp string
 	nmap := make(map[int]Device)
 
+	// Gets OS
 	switch os := runtime.GOOS; os {
 	case "linux":
 		dns = GetDNS()

@@ -9,7 +9,11 @@ import (
 )
 
 func GetSubnetIPWindows() string {
-	cmd := exec.Command("powershell", "-NoProfile", "-Command", `Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -ne 'WellKnown' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { "$($_.IPAddress)/$($_.PrefixLength)" }`)
+	// Gets the subnet and filters APIPA and localhost addresses.
+	cmd := exec.Command("powershell",
+		"-NoProfile", // <- tells PowerShell not to load the user's PowerShell profile script ($PROFILE) when starting up.
+		"-Command",
+		`Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -ne 'WellKnown' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { "$($_.IPAddress)/$($_.PrefixLength)" }`)
 	output, err := cmd.CombinedOutput()
 
 	if err != nil {
@@ -17,6 +21,7 @@ func GetSubnetIPWindows() string {
 		return ""
 	}
 
+	// Even with the filtering, windows returns multiple addresses, typically the last one is the correct one.
 	ips := strings.Fields(string(output))
 	if len(ips) == 0 {
 		return ""
@@ -33,6 +38,7 @@ func NmapWindows() map[int]Device {
 	}
 	fmt.Println("SUBNET:", subnet)
 
+	// Formats ouput by removing unesscery titles and info. Keeping only IP MAC NAME
 	forEachObject := `ForEach-Object { if ($_ -match 'Nmap scan report for (?:(.+) \()?([\d\.]+)\)?') { $h = if ($matches[1]) { $matches[1] } else { 'N/A' }; $ip = $matches[2] } elseif ($_ -match 'MAC Address: ([0-9A-F:]+) \((.+)\)') { "$ip $($matches[1]) $(if ($h -eq 'N/A') { $matches[2] } else { $h })" } }`
 
 	cmd := exec.Command(
@@ -42,6 +48,7 @@ func NmapWindows() map[int]Device {
 		fmt.Sprintf("nmap -sn -v %s | %s", subnet, forEachObject),
 	)
 
+	// Separating stdout and stderr
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -70,7 +77,7 @@ func GetDNSWindows() string {
 		"powershell",
 		"-NoProfile",
 		"-Command",
-		"(Get-DnsClientServerAddress -AddressFamily IPv4).ServerAddresses | Select-Object -Unique",
+		"(Get-DnsClientServerAddress -AddressFamily IPv4).ServerAddresses | Select-Object -Unique", //Gets the DNS address. Sometimes it is returning multiple of the same address so we add -Unique
 	)
 
 	output, err := cmd.CombinedOutput()
@@ -79,6 +86,7 @@ func GetDNSWindows() string {
 		return ""
 	}
 
+	// Even with the filtering, windows returns multiple addresses, typically the last one is the correct one.
 	ips := strings.Fields(string(output))
 	if len(ips) == 0 {
 		return ""
